@@ -1,0 +1,49 @@
+# Tag: config
+# Path: /Users/hodduk/Documents/git/CTRL/.gitignore
+
+# ===== Environment & Secrets =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+backend/credentials/
+token.json
+
+# ===== Python (Backend) =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+*.egg
+
+# ===== Node =====
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ===== Docker =====
+docker/nginx/ssl/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# ===== IDE =====
+.vscode/
+.idea/
+*.code-workspace
+
+# ===== Logs =====
+logs/
+*.log
+
+# ===== Docs (원본 docx 제외) =====
+*.docx

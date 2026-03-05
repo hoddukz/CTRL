@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>CTRL — Personal Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ── CONFIG / TOKENS ─────────────────────────────────── */
+  :root {
+    --bg:        #0a0a0f;
+    --bg2:       #111118;
+    --bg3:       #1a1a24;
+    --border:    rgba(255,255,255,0.07);
+    --text:      #e8e8f0;
+    --text2:     #7a7a9a;
+    --accent:    #5b6af0;
+    --accent2:   #8b5cf6;
+    --green:     #34d399;
+    --red:       #f87171;
+    --yellow:    #fbbf24;
+    --sidebar-w: 220px;
+    --radius:    14px;
+    --font-ui:   'Plus Jakarta Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:     #f0f0f5;
+      --bg2:    #ffffff;
+      --bg3:    #e4e4ee;
+      --border: rgba(0,0,0,0.08);
+      --text:   #0e0e1a;
+      --text2:  #6b6b8a;
+      --accent: #4b5ce0;
+    }
+  }
+
+  /* ── RESET ───────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100dvh;
+  }
+
+  /* ── SIDEBAR (tablet landscape + desktop) ───────────── */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 16px;
+    gap: 4px;
+    z-index: 10;
+  }
+
+  .sidebar-brand {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    padding: 8px 12px 20px;
+    color: var(--text);
+  }
+  .sidebar-brand span {
+    color: var(--accent);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text2);
+    transition: all 0.15s;
+    border: 1px solid transparent;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active {
+    background: var(--bg3);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 99px;
+    padding: 1px 6px;
+    font-family: var(--font-mono);
+  }
+  .nav-badge.green { background: var(--green); color: #000; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 12px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text2);
+  }
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── MAIN CONTENT ────────────────────────────────────── */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page { display: none; padding: 32px; gap: 22px; flex-direction: column; }
+  .page.active { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .page-title {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .page-sub {
+    font-size: 14px;
+    color: var(--text2);
+    font-family: var(--font-mono);
+  }
+
+  /* ── GRID ────────────────────────────────────────────── */
+  .grid { display: grid; gap: 18px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .col-span-2 { grid-column: span 2; }
+  .col-span-3 { grid-column: span 3; }
+
+  /* ── CARD ────────────────────────────────────────────── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(91,106,240,0.03) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .card-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+  }
+  .card-value {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .card-value.mono { font-family: var(--font-mono); font-size: 28px; }
+  .card-sub {
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 8px;
+    font-family: var(--font-mono);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; }
+
+  .pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 99px;
+    font-family: var(--font-mono);
+  }
+  .pill-green { background: rgba(52,211,153,0.15); color: var(--green); }
+  .pill-red   { background: rgba(248,113,113,0.15); color: var(--red); }
+  .pill-yellow{ background: rgba(251,191,36,0.15);  color: var(--yellow); }
+  .pill-blue  { background: rgba(91,106,240,0.15);  color: var(--accent); }
+
+  .text-green  { color: var(--green); }
+  .text-red    { color: var(--red); }
+  .text-yellow { color: var(--yellow); }
+  .text-accent { color: var(--accent); }
+
+  /* ── DIVIDER ──────────────────────────────────────────── */
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* ── TABLE-LIKE LIST ─────────────────────────────────── */
+  .data-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .data-row:last-child { border-bottom: none; }
+  .data-row-label { color: var(--text2); font-family: var(--font-mono); }
+  .data-row-value { font-weight: 600; font-family: var(--font-mono); }
+
+  /* ── BUTTON ──────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 9px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    touch-action: manipulation;
+  }
+  .btn-ghost {
+    background: var(--bg3);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: rgba(248,113,113,0.12);
+    border-color: rgba(248,113,113,0.3);
+    color: var(--red);
+  }
+  .btn-danger:hover { background: rgba(248,113,113,0.25); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+
+  .btn-lg { padding: 14px 24px; font-size: 15px; border-radius: 12px; }
+
+  /* ── PROGRESS BAR ────────────────────────────────────── */
+  .progress-wrap { margin-top: 8px; }
+  .progress-bar {
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+  .progress-fill.green { background: var(--green); }
+  .progress-fill.yellow { background: var(--yellow); }
+  .progress-fill.red { background: var(--red); }
+
+  /* ── CONTAINER STATUS ────────────────────────────────── */
+  .container-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .container-row:last-child { border-bottom: none; }
+  .container-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .container-dot.up { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .container-dot.down { background: var(--red); }
+  .container-dot.warn { background: var(--yellow); }
+  .container-name { flex: 1; font-weight: 600; color: var(--text2); }
+  .container-meta { font-family: var(--font-mono); color: var(--text2); font-size: 11px; }
+  .container-action { margin-left: auto; }
+
+  /* ── WEATHER ─────────────────────────────────────────── */
+  .weather-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .weather-icon { font-size: 52px; line-height: 1; }
+  .weather-temp { font-size: 56px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+  .weather-desc { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+  /* ── SCHEDULE ────────────────────────────────────────── */
+  .event-row {
+    display: flex;
+    gap: 14px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .event-row:last-child { border-bottom: none; }
+  .event-time {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text2);
+    width: 50px;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+  .event-bar {
+    width: 3px;
+    border-radius: 99px;
+    background: var(--accent);
+    align-self: stretch;
+    min-height: 20px;
+    flex-shrink: 0;
+  }
+  .event-title { font-size: 14px; font-weight: 600; }
+  .event-loc { font-size: 12px; color: var(--text2); margin-top: 2px; font-family: var(--font-mono); }
+
+  /* ── HOME ASSISTANT ──────────────────────────────────── */
+  .room-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .room-card {
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .room-name { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text2); margin-bottom: 8px; font-family: var(--font-mono); }
+  .room-temp { font-size: 30px; font-weight: 800; letter-spacing: -1px; }
+  .room-humid { font-size: 13px; color: var(--text2); font-family: var(--font-mono); margin-top: 3px; }
+
+  .device-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .device-row:last-child { border-bottom: none; }
+  .device-name { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .device-icon { font-size: 16px; }
+
+  /* Toggle switch */
+  .toggle {
+    position: relative;
+    width: 40px; height: 22px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .toggle input { display: none; }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--bg3);
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .toggle input:checked + .toggle-track { background: var(--accent); border-color: var(--accent); }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    pointer-events: none;
+  }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(18px); }
+
+  /* ── BOTTOM NAV (mobile) ─────────────────────────────── */
+  .bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+    z-index: 100;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .bottom-nav-inner {
+    display: flex;
+    justify-content: space-around;
+  }
+  .bnav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+    color: var(--text2);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    border-radius: 8px;
+    transition: color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bnav-item.active { color: var(--accent); }
+  .bnav-icon { font-size: 20px; line-height: 1; }
+
+  /* ── OVERVIEW ALERT ──────────────────────────────────── */
+  .alert-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .alert-row.green { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.2); color: var(--green); }
+  .alert-row.yellow { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.2); color: var(--yellow); }
+  .alert-row.red { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); color: var(--red); }
+
+  /* ── MINI CHART (sparkline placeholder) ─────────────── */
+  .sparkline {
+    height: 48px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    margin-top: 12px;
+  }
+  .spark-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+    opacity: 0.4;
+    transition: opacity 0.15s;
+  }
+  .spark-bar:last-child { opacity: 1; }
+  .spark-bar.red { background: var(--red); }
+  .spark-bar.green { background: var(--green); }
+
+  /* ── OVERVIEW GRID ───────────────────────────────────── */
+  .overview-top-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .overview-bottom-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* ── RESPONSIVE ──────────────────────────────────────── */
+
+  /* Mobile + tablet portrait → bottom nav, hide sidebar */
+  @media (max-width: 767px),
+         (max-width: 1024px) and (orientation: portrait) {
+    .sidebar { display: none; }
+    .bottom-nav { display: block; }
+    .main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .page { padding: 20px 16px; }
+    .page-title { font-size: 22px; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .col-span-2 { grid-column: span 1; }
+    .col-span-3 { grid-column: span 2; }
+    .card-value { font-size: 26px; }
+    .weather-temp { font-size: 44px; }
+
+    /* Today 모바일: 달력 상단 전체, 스케줄+날씨 하단 2컬럼 */
+    .today-layout {
+      display: flex;
+      flex-direction: column;
+      max-width: 100%;
+      gap: 16px;
+    }
+    .today-left {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    /* 스케줄 카드는 그대로, 달력은 위에 */
+    .today-right {
+      display: block;
+    }
+    .today-right > .card { flex: unset; }
+
+    .overview-top-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .overview-top-grid > .card:nth-child(3) {
+      grid-column: span 2;
+    }
+
+    /* Overview 하단: Open Positions + Home 나란히, Schedule 전체 너비 */
+    .overview-bottom-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .overview-bottom-grid > .card:nth-child(3) {
+      grid-column: span 2;
+    }
+  }
+
+  /* Tablet landscape */
+  @media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) {
+    :root { --sidebar-w: 190px; }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .grid-4 { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* ── TODAY LAYOUT ────────────────────────────────────── */
+  .today-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) 380px;
+    gap: 16px;
+    align-items: stretch;
+    max-width: 80%;
+  }
+  .today-left { display: flex; flex-direction: column; gap: 16px; }
+  .today-right { display: flex; flex-direction: column; gap: 16px; }
+  .today-right > .card { flex: 1; }
+
+  /* Calendar */
+  .cal-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .cal-month-label {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .cal-nav {
+    background: transparent;
+    border: none;
+    color: var(--text2);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+    transition: all 0.15s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cal-nav:hover { color: var(--accent); }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--text2);
+    padding: 4px 0 8px;
+    letter-spacing: 0.3px;
+  }
+  .cal-day {
+    aspect-ratio: 1.4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.12s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    gap: 2px;
+  }
+  .cal-day:hover { background: var(--bg3); }
+  .cal-day.sun { color: var(--red); }
+  .cal-day.sat { color: #5b8af0; }
+  .cal-day.other-month { color: var(--text2); opacity: 0.4; }
+  .cal-day.other-month.sun, .cal-day.other-month.sat { color: var(--text2); }
+  .cal-dow.sun { color: var(--red); }
+  .cal-dow.sat { color: #5b8af0; }
+  .cal-day.today {
+    background: var(--accent);
+    color: #fff;
+  }
+  .cal-day.selected:not(.today) {
+    background: var(--bg3);
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+  }
+  .cal-dots {
+    display: flex;
+    gap: 3px;
+    height: 5px;
+    align-items: center;
+    justify-content: center;
+  }
+  .cal-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: none;
+  }
+  .cal-day.has-event .cal-dot { display: block; }
+  .cal-day.today .cal-dot { background: rgba(255,255,255,0.7) !important; }
+
+  .forecast-row {
+    display: grid;
+    grid-template-columns: 52px 28px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 15px;
+  }
+  .forecast-row:last-child { border-bottom: none; }
+  .forecast-day { font-family: var(--font-mono); color: var(--text2); font-size: 13px; }
+  .forecast-icon { font-size: 20px; text-align: center; }
+  .forecast-desc { color: var(--text2); font-size: 14px; }
+  .forecast-temp { font-weight: 700; font-family: var(--font-mono); font-size: 15px; text-align: right; white-space: nowrap; }
+
+  .weather-summary {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 4px;
+  }
+  .weather-summary-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .weather-summary-icon { color: var(--accent); font-size: 13px; }
+  .weather-summary-text {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    word-break: keep-all;
+  }
+
+  /* ── POSITION TABLE ──────────────────────────────────── */
+  .pos-table { width: 100%; }
+  .pos-thead {
+    display: grid;
+    grid-template-columns: 110px 72px 90px 88px 88px 88px 88px 88px 80px 72px 80px;
+    padding: 6px 0 10px;
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+  }
+  .pos-th {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .pos-row {
+    display: grid;
+    grid-template-columns: 110px 72px 90px 88px 88px 88px 88px 88px 80px 72px 80px;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+    transition: background 0.12s;
+  }
+  .pos-row:last-child { border-bottom: none; }
+  .pos-row:hover { background: var(--bg3); margin: 0 -20px; padding: 11px 20px; border-radius: 8px; }
+  .pos-td { font-size: 13px; }
+  .pos-symbol { font-weight: 700; font-size: 13px; }
+  .pos-mono { font-family: var(--font-mono); font-size: 12px; }
+  .pos-dim { color: var(--text2); }
+  .pos-pnl-pct { font-size: 10px; color: inherit; opacity: 0.7; margin-top: 1px; }
+  .pos-empty {
+    text-align: center;
+    padding: 32px 0;
+    color: var(--text2);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  @media (max-width: 767px),
+         (max-width: 1024px) and (orientation: portrait) {
+    .pos-thead { display: none; }
+    .pos-table { display: flex; flex-direction: column; gap: 12px; }
+    .pos-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto auto auto;
+      grid-template-areas:
+        "symbol side"
+        "price  price"
+        "pnl    duration"
+        "close  close";
+      background: var(--bg3);
+      border-radius: 12px;
+      padding: 16px;
+      border-bottom: none;
+      border: 1px solid var(--border);
+      gap: 0;
+    }
+    .pos-row:hover { background: var(--bg3); margin: 0; padding: 16px; }
+    .pos-row:last-child { border-bottom: none; }
+
+    /* 모든 td 숨기고 area로만 표시 */
+    .pos-td { display: none; }
+
+    /* 1: Symbol → 좌상단 */
+    .pos-td:nth-child(1) {
+      display: flex;
+      align-items: center;
+      grid-area: symbol;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      padding-bottom: 8px;
+    }
+    /* 2: Side badge → 우상단 */
+    .pos-td:nth-child(2) {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      grid-area: side;
+      padding-bottom: 8px;
+    }
+    /* 7: Current price → 전체 너비, 크게 */
+    .pos-td:nth-child(7) {
+      display: block;
+      grid-area: price;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      font-family: var(--font-mono);
+      padding-bottom: 6px;
+    }
+    /* 9: PnL → 좌하단 */
+    .pos-td:nth-child(9) {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      grid-area: pnl;
+      font-size: 16px;
+      font-weight: 700;
+      padding-bottom: 12px;
+    }
+    /* 10: Duration → 우하단 */
+    .pos-td:nth-child(10) {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      grid-area: duration;
+      font-size: 13px;
+      color: var(--text2);
+      font-family: var(--font-mono);
+      padding-bottom: 12px;
+    }
+    /* 11: Close 버튼 → 전체 너비 */
+    .pos-td:nth-child(11) {
+      display: block;
+      grid-area: close;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .pos-td:nth-child(11) .btn {
+      width: 100%;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .pos-symbol { font-size: 17px; font-weight: 800; }
+    .pos-pnl-pct { font-size: 13px; display: inline; margin-left: 4px; opacity: 0.75; }
+  }
+  .system-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 0;
+  }
+  .system-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .system-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .system-name {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .system-meta {
+    font-size: 11px;
+    color: var(--text2);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+  .system-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .system-stat {
+    background: var(--bg3);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .system-stat-label {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .system-stat-value {
+    font-size: 16px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+  .system-stat-sub {
+    font-size: 12px;
+    color: var(--text2);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+  .system-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text);
+    font-family: var(--font-mono);
+    margin: 20px 0 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 767px),
+         (max-width: 1024px) and (orientation: portrait) {
+    .system-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 767px),
+         (max-width: 1024px) and (orientation: portrait) {
+    .today-layout {
+      grid-template-columns: 1fr;
+    }
+    .cal-day { font-size: 18px; }
+  }
+
+  /* Scrollbar */
+  .main::-webkit-scrollbar { width: 4px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ─────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">CTR<span>L</span></div>
+  <div class="nav-item active" onclick="goto('overview')">
+    <span class="icon">⬡</span> 개요
+  </div>
+  <div class="nav-item" onclick="goto('coinet')">
+    <span class="icon">◈</span> Coinet
+    <span class="nav-badge green">LIVE</span>
+  </div>
+  <div class="nav-item" onclick="goto('docker')">
+    <span class="icon">◫</span> 시스템
+  </div>
+  <div class="nav-item" onclick="goto('home')">
+    <span class="icon">⌂</span> 홈
+  </div>
+  <div class="nav-item" onclick="goto('today')">
+    <span class="icon">◷</span> Today
+  </div>
+  <div class="sidebar-footer">
+    <span class="status-dot"></span>모든 시스템 정상
+  </div>
+</aside>
+
+<!-- ── MAIN ───────────────────────────────────────── -->
+<main class="main">
+
+  <!-- OVERVIEW -->
+  <section class="page active" id="page-overview">
+    <div class="page-header">
+      <div class="page-title">개요</div>
+      <div class="page-sub" id="ov-datetime">—</div>
+    </div>
+
+    <!-- 알림 -->
+    <div class="alert-row green" id="ov-alert">✓ &nbsp;All systems operational</div>
+
+    <!-- 상단 6개 스탯 -->
+    <div class="grid overview-top-grid">
+      <!-- Coinet -->
+      <div class="card" style="cursor:pointer" onclick="goto('coinet')">
+        <div class="card-label">Coinet · Bot</div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+          <div class="card-value" style="font-size:32px" id="ov-coin-status">—</div>
+          <span class="pill pill-green" id="ov-coin-positions">—</span>
+        </div>
+        <div class="divider" style="margin:16px 0"></div>
+        <div style="display:flex;justify-content:space-between;font-size:17px;margin-top:2px">
+          <span style="color:var(--text2);font-family:var(--font-mono)">Unrealized</span>
+          <span style="font-weight:700;font-family:var(--font-mono)" id="ov-coin-unrealized">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:17px;margin-top:12px">
+          <span style="color:var(--text2);font-family:var(--font-mono)">Today PnL</span>
+          <span style="font-weight:700;font-family:var(--font-mono)" id="ov-coin-today-pnl">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:12px">
+          <span style="color:var(--text2);font-family:var(--font-mono)" id="ov-coin-side-detail">—</span>
+          <span style="font-family:var(--font-mono);color:var(--text2)" id="ov-coin-uptime">—</span>
+        </div>
+      </div>
+
+      <!-- System -->
+      <div class="card" style="cursor:pointer" onclick="goto('docker')">
+        <div class="card-label" id="ov-sys-label">시스템</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <span style="font-size:16px;font-weight:700" id="ov-sys-hostname">Host</span>
+              <span class="pill pill-green" style="font-size:10px" id="ov-sys-status">online</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px 14px">
+                <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono)">CPU</div>
+                <div style="font-size:22px;font-weight:700;font-family:var(--font-mono)" id="ov-sys-cpu">—</div>
+              </div>
+              <div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px 14px">
+                <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono)">MEM</div>
+                <div style="font-size:22px;font-weight:700;font-family:var(--font-mono)" id="ov-sys-mem">—</div>
+              </div>
+              <div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px 14px">
+                <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono)">DISK</div>
+                <div style="font-size:22px;font-weight:700;font-family:var(--font-mono)" id="ov-sys-disk">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today -->
+      <div class="card" style="cursor:pointer" onclick="goto('today')">
+        <div class="card-label">Today · 안산시</div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+          <div id="ov-weather-icon" style="font-size:48px;line-height:1">⛅</div>
+          <div>
+            <div id="ov-weather-temp" style="font-size:44px;font-weight:800;letter-spacing:-2px;line-height:1">8°</div>
+            <div id="ov-weather-desc" style="font-size:13px;color:var(--text2);margin-top:4px">—</div>
+          </div>
+        </div>
+        <div class="divider" style="margin:0 0 14px"></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2);font-family:var(--font-mono);margin-bottom:12px">
+          <span id="ov-weather-wind">Wind 12km/h</span><span>Humidity 64%</span><span id="ov-weather-high">H:11° L:3°</span>
+        </div>
+        <div id="ov-mini-forecast" style="display:flex;justify-content:space-between"></div>
+      </div>
+    </div>
+
+    <!-- 하단 3컬럼 -->
+    <div class="grid overview-bottom-grid">
+      <!-- 포지션 요약 -->
+      <div class="card" style="cursor:pointer" onclick="goto('coinet')">
+        <div class="card-header">
+          <div class="card-title">오픈 포지션</div>
+          <span class="pill pill-blue" id="ov-coin-pos-count">—</span>
+        </div>
+        <div id="ov-coin-pos-list">
+          <div class="data-row" style="justify-content:center">
+            <span style="color:var(--text2);font-family:var(--font-mono);font-size:13px">로딩중...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 홈 센서 -->
+      <div class="card" style="cursor:pointer" onclick="goto('home')">
+        <div class="card-header">
+          <div class="card-title">홈</div>
+          <span class="pill pill-green">HA Online</span>
+        </div>
+        <div class="room-grid" style="grid-template-columns:repeat(2,1fr);gap:10px">
+          <div style="background:var(--bg3);border-radius:10px;padding:14px">
+            <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono);margin-bottom:6px">LIVING</div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-1px">23.4°</div>
+            <div style="font-size:13px;color:var(--text2);font-family:var(--font-mono);margin-top:2px">💧 51%</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:10px;padding:14px">
+            <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono);margin-bottom:6px">BEDROOM</div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-1px">21.8°</div>
+            <div style="font-size:13px;color:var(--text2);font-family:var(--font-mono);margin-top:2px">💧 48%</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:10px;padding:14px">
+            <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono);margin-bottom:6px">OFFICE</div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-1px">22.1°</div>
+            <div style="font-size:13px;color:var(--text2);font-family:var(--font-mono);margin-top:2px">💧 46%</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:10px;padding:14px">
+            <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono);margin-bottom:6px">KITCHEN</div>
+            <div style="font-size:30px;font-weight:800;letter-spacing:-1px">24.0°</div>
+            <div style="font-size:13px;color:var(--text2);font-family:var(--font-mono);margin-top:2px">💧 58%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오늘 일정 -->
+      <div class="card" style="cursor:pointer" onclick="goto('today')">
+        <div class="card-header">
+          <div class="card-title">오늘 일정</div>
+          <span class="pill pill-blue">3개 일정</span>
+        </div>
+        <div class="event-row">
+          <div class="event-time">10:00</div>
+          <div class="event-bar"></div>
+          <div><div class="event-title">팀 미팅</div><div class="event-loc">Zoom · 1h</div></div>
+        </div>
+        <div class="event-row">
+          <div class="event-time">14:00</div>
+          <div class="event-bar" style="background:var(--green)"></div>
+          <div><div class="event-title">코드 리뷰</div><div class="event-loc">30m</div></div>
+        </div>
+        <div class="event-row">
+          <div class="event-time">19:30</div>
+          <div class="event-bar" style="background:var(--yellow)"></div>
+          <div><div class="event-title">저녁 약속</div><div class="event-loc">강남 · 2h</div></div>
+        </div>
+        <div class="divider" style="margin:14px 0 10px"></div>
+        <div style="font-size:13px;color:var(--text2);font-family:var(--font-mono);text-align:center">
+          Next: 코드 리뷰 in 1h 28m
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COINET -->
+  <section class="page" id="page-coinet">
+    <div class="page-header">
+      <div class="page-title">Coinet</div>
+      <span class="pill pill-green" id="coin-live-pill">LIVE</span>
+    </div>
+
+    <!-- 요약 스탯 -->
+    <div class="grid grid-4">
+      <div class="card">
+        <div class="card-label">봇 상태</div>
+        <div class="card-value text-green" style="font-size:20px" id="coin-status">—</div>
+        <div class="card-sub" id="coin-uptime">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">오픈 포지션</div>
+        <div class="card-value mono" id="coin-positions">—</div>
+        <div class="card-sub" id="coin-position-detail">—</div>
+      </div>
+      <div class="card">
+        <div class="card-label">미실현 손익</div>
+        <div class="card-value mono" id="coin-unrealized">—</div>
+        <div class="card-sub">전체 포지션</div>
+      </div>
+      <div class="card">
+        <div class="card-label">오늘 손익</div>
+        <div class="card-value mono" id="coin-today-pnl">—</div>
+        <div class="card-sub" id="coin-today-winrate">—</div>
+      </div>
+    </div>
+
+    <!-- 포지션 테이블 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">오픈 포지션</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-danger" style="font-size:12px;padding:6px 14px" onclick="confirmCloseAll()">⚡ Close All</button>
+          <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="loadCoinet()">↻ 새로고침</button>
+        </div>
+      </div>
+
+      <!-- 테이블 헤더 -->
+      <div class="pos-table">
+        <div class="pos-thead">
+          <div class="pos-th">Symbol</div>
+          <div class="pos-th">Side</div>
+          <div class="pos-th">Size</div>
+          <div class="pos-th">Entry Val.</div>
+          <div class="pos-th">Curr. Val.</div>
+          <div class="pos-th">Entry</div>
+          <div class="pos-th">Current</div>
+          <div class="pos-th">S/L</div>
+          <div class="pos-th">PnL</div>
+          <div class="pos-th">Duration</div>
+          <div class="pos-th"></div>
+        </div>
+
+        <!-- 포지션 행들 (동적 생성) -->
+        <div id="coin-pos-table"></div>
+      </div>
+    </div>
+
+    <!-- 하단: PnL 히스토리 + 봇 상태 -->
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">손익 히스토리 (7일)</div>
+        </div>
+        <div class="sparkline" id="coin-sparkline">
+          <div class="spark-bar" style="height:40%"></div>
+          <div class="spark-bar" style="height:40%"></div>
+          <div class="spark-bar" style="height:40%"></div>
+          <div class="spark-bar" style="height:40%"></div>
+          <div class="spark-bar" style="height:40%"></div>
+          <div class="spark-bar" style="height:40%"></div>
+          <div class="spark-bar" style="height:40%"></div>
+        </div>
+        <div style="margin-top:16px">
+          <div class="data-row">
+            <span class="data-row-label">오늘 실현</span>
+            <span class="data-row-value" id="coin-hist-today">—</span>
+          </div>
+          <div class="data-row">
+            <span class="data-row-label">7일 합계</span>
+            <span class="data-row-value" id="coin-hist-total">—</span>
+          </div>
+          <div class="data-row">
+            <span class="data-row-label">승률</span>
+            <span class="data-row-value" id="coin-hist-winrate">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">봇 상태</div>
+          <span class="pill pill-green" id="coin-bot-status-pill">—</span>
+        </div>
+        <div class="data-row">
+          <span class="data-row-label">업타임</span>
+          <span class="data-row-value" id="coin-bot-uptime">—</span>
+        </div>
+        <div class="data-row">
+          <span class="data-row-label">모드</span>
+          <span class="data-row-value" id="coin-bot-mode">—</span>
+        </div>
+        <div class="data-row">
+          <span class="data-row-label">마지막 신호</span>
+          <span class="data-row-value" id="coin-bot-last-signal">—</span>
+        </div>
+        <div class="data-row">
+          <span class="data-row-label">총 거래</span>
+          <span class="data-row-value" id="coin-bot-total-trades">—</span>
+        </div>
+        <div class="data-row">
+          <span class="data-row-label">잔고</span>
+          <span class="data-row-value" id="coin-bot-balance">—</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYSTEM -->
+  <section class="page" id="page-docker">
+    <div class="page-header">
+      <div class="page-title">시스템</div>
+      <div class="page-sub" id="sys-device-count">—</div>
+    </div>
+
+    <!-- Current Host (live) -->
+    <div class="system-card">
+      <div class="system-card-header">
+        <div class="system-title-wrap">
+          <div class="container-dot up" style="width:10px;height:10px" id="sys-host-dot"></div>
+          <div>
+            <div class="system-name" id="sys-host-name">로딩중...</div>
+            <div class="system-meta" id="sys-host-meta">—</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="loadSystem()">↻ 새로고침</button>
+      </div>
+
+      <div class="system-stats-grid">
+        <div class="system-stat">
+          <div class="system-stat-label">CPU</div>
+          <div class="system-stat-value" id="sys-host-cpu">—</div>
+          <div class="progress-bar" style="margin-top:6px"><div class="progress-fill green" id="sys-host-cpu-bar" style="width:0%"></div></div>
+        </div>
+        <div class="system-stat">
+          <div class="system-stat-label">Memory</div>
+          <div class="system-stat-value" id="sys-host-mem">—</div>
+          <div class="progress-bar" style="margin-top:6px"><div class="progress-fill" id="sys-host-mem-bar" style="width:0%"></div></div>
+        </div>
+        <div class="system-stat">
+          <div class="system-stat-label">Disk</div>
+          <div class="system-stat-value" id="sys-host-disk">—</div>
+          <div class="progress-bar" style="margin-top:6px"><div class="progress-fill" id="sys-host-disk-bar" style="width:0%"></div></div>
+        </div>
+        <div class="system-stat">
+          <div class="system-stat-label">Cores</div>
+          <div class="system-stat-value" id="sys-host-cores">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAS (live) -->
+    <div class="system-card" id="nas-card">
+      <div class="system-card-header">
+        <div class="system-title-wrap">
+          <div class="container-dot" style="width:10px;height:10px" id="nas-dot"></div>
+          <div>
+            <div class="system-name">Synology NAS</div>
+            <div class="system-meta" id="nas-meta">로딩중...</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="loadNas()">↻ 새로고침</button>
+      </div>
+
+      <div class="system-stats-grid">
+        <div class="system-stat">
+          <div class="system-stat-label">CPU</div>
+          <div class="system-stat-value" id="nas-cpu">—</div>
+          <div class="progress-bar" style="margin-top:6px"><div class="progress-fill green" id="nas-cpu-bar" style="width:0%"></div></div>
+        </div>
+        <div class="system-stat">
+          <div class="system-stat-label">Memory</div>
+          <div class="system-stat-value" id="nas-mem">—</div>
+          <div class="progress-bar" style="margin-top:6px"><div class="progress-fill" id="nas-mem-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="system-section-label">볼륨</div>
+      <div id="nas-volumes"></div>
+
+      <div class="system-section-label">도커 컨테이너</div>
+      <div id="nas-containers"></div>
+    </div>
+
+    <!-- Mac Studio (not connected) -->
+    <div class="system-card" style="opacity:0.5">
+      <div class="system-card-header">
+        <div class="system-title-wrap">
+          <div class="container-dot" style="width:10px;height:10px;background:var(--text2)"></div>
+          <div>
+            <div class="system-name">Mac Studio</div>
+            <div class="system-meta">미연결 — SSH 모니터</div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px 0;text-align:center;color:var(--text2);font-size:13px;font-family:var(--font-mono)">연동 대기중</div>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <section class="page" id="page-home">
+    <div class="page-header">
+      <div class="page-title">홈</div>
+      <div class="page-sub">Home Assistant</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">센서</div></div>
+      <div class="room-grid">
+        <div class="room-card">
+          <div class="room-name">거실</div>
+          <div class="room-temp">23.4°</div>
+          <div class="room-humid">💧 51% 습도</div>
+        </div>
+        <div class="room-card">
+          <div class="room-name">침실</div>
+          <div class="room-temp">21.8°</div>
+          <div class="room-humid">💧 48% 습도</div>
+        </div>
+        <div class="room-card">
+          <div class="room-name">사무실</div>
+          <div class="room-temp">22.1°</div>
+          <div class="room-humid">💧 46% 습도</div>
+        </div>
+        <div class="room-card">
+          <div class="room-name">주방</div>
+          <div class="room-temp">24.0°</div>
+          <div class="room-humid">💧 58% 습도</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">조명</div></div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">💡</span>거실</div>
+          <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">💡</span>침실</div>
+          <label class="toggle"><input type="checkbox"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">💡</span>사무실</div>
+          <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">💡</span>주방</div>
+          <label class="toggle"><input type="checkbox"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">장치</div></div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">🔒</span>현관문</div>
+          <span class="pill pill-green">잠김</span>
+        </div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">❄️</span>에어컨 거실</div>
+          <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">❄️</span>에어컨 침실</div>
+          <label class="toggle"><input type="checkbox"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+        <div class="device-row">
+          <div class="device-name"><span class="device-icon">📷</span>G5 Pro Cam</div>
+          <span class="pill pill-green">온라인</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TODAY -->
+  <section class="page" id="page-today">
+    <div class="page-header">
+      <div class="page-title">Today</div>
+      <div class="page-sub" id="today-sub">2026년 3월 5일 (목)</div>
+    </div>
+
+    <div class="today-layout">
+      <!-- LEFT: Calendar + Schedule -->
+      <div class="today-left">
+        <!-- Calendar -->
+        <div class="card" style="padding:16px">
+          <div class="cal-header">
+            <button class="cal-nav" onclick="calPrev()">‹</button>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px">
+              <div class="cal-month-label" id="cal-month-label"></div>
+              <button class="cal-nav" onclick="syncCalendar()" id="cal-sync-btn" title="Sync" style="font-size:16px;width:28px;height:28px">↻</button>
+            </div>
+            <button class="cal-nav" onclick="calNext()">›</button>
+          </div>
+          <div class="cal-grid">
+            <div class="cal-dow sun">일</div>
+            <div class="cal-dow">월</div>
+            <div class="cal-dow">화</div>
+            <div class="cal-dow">수</div>
+            <div class="cal-dow">목</div>
+            <div class="cal-dow">금</div>
+            <div class="cal-dow sat">토</div>
+          </div>
+          <div class="cal-grid" id="cal-days"></div>
+        </div>
+
+        <!-- Schedule for selected day -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="schedule-title">Schedule</div>
+            <span class="pill pill-blue" id="schedule-count"></span>
+          </div>
+          <div id="schedule-list"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Weather -->
+      <div class="today-right">
+        <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+          <div class="card-label" style="width:100%;text-align:left;font-size:14px;letter-spacing:0.5px">Weather · 안산시</div>
+          <div class="weather-main" style="margin-bottom:16px;justify-content:center">
+            <div class="weather-icon">⛅</div>
+            <div>
+              <div class="weather-temp">8°</div>
+              <div class="weather-desc">—</div>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; width:100%">
+            <div style="background:var(--bg3); padding:10px; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:var(--text2); font-family:var(--font-mono); margin-bottom:4px">WIND</div>
+              <div id="w-wind" style="font-size:15px; font-weight:700">12km/h</div>
+            </div>
+            <div style="background:var(--bg3); padding:10px; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:var(--text2); font-family:var(--font-mono); margin-bottom:4px">HUMIDITY</div>
+              <div id="w-humid" style="font-size:15px; font-weight:700">64%</div>
+            </div>
+            <div style="background:var(--bg3); padding:10px; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:var(--text2); font-family:var(--font-mono); margin-bottom:4px">HIGH</div>
+              <div id="w-high" style="font-size:15px; font-weight:700">11°</div>
+            </div>
+            <div style="background:var(--bg3); padding:10px; border-radius:10px; text-align:center;">
+              <div style="font-size:10px; color:var(--text2); font-family:var(--font-mono); margin-bottom:4px">LOW</div>
+              <div id="w-low" style="font-size:15px; font-weight:700">3°</div>
+            </div>
+          </div>
+
+          <!-- AI Weather Summary -->
+          <div class="weather-summary">
+            <div class="weather-summary-header">
+              <span class="weather-summary-icon">✦</span>
+              <span class="card-label" style="margin:0">AI Summary</span>
+            </div>
+            <p class="weather-summary-text" id="weather-summary-text">
+              어제보다 1~2도 낮고 바람이 강해요. 체감온도 5°로 꽤 쌀쌀하니 외출 시 겉옷 챙기세요. 오후엔 잠깐 맑아질 예정이에요.
+            </p>
+          </div>
+
+          <div class="divider" style="margin:16px 0"></div>
+          <div class="card-label" style="margin-bottom:10px">5일 예보</div>
+          <div class="forecast-row">
+            <span class="forecast-day">—</span>
+            <span class="forecast-icon">—</span>
+            <span class="forecast-desc">—</span>
+            <span class="forecast-temp">—</span>
+          </div>
+          <div class="forecast-row">
+            <span class="forecast-day">—</span>
+            <span class="forecast-icon">—</span>
+            <span class="forecast-desc">—</span>
+            <span class="forecast-temp">—</span>
+          </div>
+          <div class="forecast-row">
+            <span class="forecast-day">—</span>
+            <span class="forecast-icon">—</span>
+            <span class="forecast-desc">—</span>
+            <span class="forecast-temp">—</span>
+          </div>
+          <div class="forecast-row">
+            <span class="forecast-day">—</span>
+            <span class="forecast-icon">—</span>
+            <span class="forecast-desc">—</span>
+            <span class="forecast-temp">—</span>
+          </div>
+          <div class="forecast-row">
+            <span class="forecast-day">—</span>
+            <span class="forecast-icon">—</span>
+            <span class="forecast-desc">—</span>
+            <span class="forecast-temp">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar Settings -->
+    <div class="card" style="margin-top:20px">
+      <div class="card-header">
+        <div class="card-title">캘린더 설정</div>
+        <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="syncCalendar()">↻ 동기화</button>
+      </div>
+      <div id="cal-settings-list" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ── BOTTOM NAV ──────────────────────────────────── -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <div class="bnav-item active" onclick="goto('overview')" id="bnav-overview">
+      <div class="bnav-icon">⬡</div>Overview
+    </div>
+    <div class="bnav-item" onclick="goto('coinet')" id="bnav-coinet">
+      <div class="bnav-icon">◈</div>Coinet
+    </div>
+    <div class="bnav-item" onclick="goto('docker')" id="bnav-docker">
+      <div class="bnav-icon">◫</div>System
+    </div>
+    <div class="bnav-item" onclick="goto('home')" id="bnav-home">
+      <div class="bnav-icon">⌂</div>Home
+    </div>
+    <div class="bnav-item" onclick="goto('today')" id="bnav-today">
+      <div class="bnav-icon">◷</div>Today
+    </div>
+  </div>
+</nav>
+
+<!-- ── CONFIRM MODAL ──────────────────────────────── -->
+<div id="modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:999; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+  <div style="background:var(--bg2); border:1px solid var(--border); border-radius:18px; padding:28px; max-width:340px; width:90%; text-align:center;">
+    <div style="font-size:36px; margin-bottom:12px">⚡</div>
+    <div style="font-size:18px; font-weight:800; margin-bottom:8px">포지션 강제 종료?</div>
+    <div style="font-size:13px; color:var(--text2); margin-bottom:24px; font-family:var(--font-mono)" id="modal-label">Position</div>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button class="btn btn-ghost btn-lg" onclick="closeModal()">취소</button>
+      <button class="btn btn-danger btn-lg" onclick="closeModal()">종료 확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── API HELPER ──────────────────────────────────────
+  const API_BASE = '/api';
+  async function apiFetch(path) {
+    try {
+      const resp = await fetch(API_BASE + path);
+      if (!resp.ok) return null;
+      return await resp.json();
+    } catch { return null; }
+  }
+
+  // ── WEATHER ICON MAP ────────────────────────────────
+  const OWM_ICONS = {
+    '01d':'☀️','01n':'🌙','02d':'⛅','02n':'☁️','03d':'☁️','03n':'☁️',
+    '04d':'☁️','04n':'☁️','09d':'🌧️','09n':'🌧️','10d':'🌦️','10n':'🌧️',
+    '11d':'⛈️','11n':'⛈️','13d':'🌨️','13n':'🌨️','50d':'🌫️','50n':'🌫️',
+  };
+
+  // ── WEATHER ─────────────────────────────────────────
+  async function loadWeather() {
+    const data = await apiFetch('/weather');
+    if (!data) return;
+    const c = data.current;
+    // Today page
+    const iconEl = document.querySelector('.weather-icon');
+    if (iconEl) iconEl.textContent = OWM_ICONS[c.icon] || '⛅';
+    const tempEl = document.querySelector('.weather-temp');
+    if (tempEl) tempEl.textContent = c.temp + '°';
+    const descEl = document.querySelector('.weather-desc');
+    if (descEl) descEl.textContent = c.description + ' · 체감 ' + c.feels_like + '°';
+    // WIND / HUMIDITY / HIGH / LOW
+    const statEls = document.querySelectorAll('.today-right .weather-stat-value');
+    // Update via data attributes or known order
+    const windEl = document.getElementById('w-wind');
+    const humidEl = document.getElementById('w-humid');
+    const highEl = document.getElementById('w-high');
+    const lowEl = document.getElementById('w-low');
+    if (windEl) windEl.textContent = c.wind_speed + ' m/s';
+    if (humidEl) humidEl.textContent = c.humidity + '%';
+    if (highEl) highEl.textContent = c.temp_max + '°';
+    if (lowEl) lowEl.textContent = c.temp_min + '°';
+    // Overview card
+    const ovTemp = document.getElementById('ov-weather-temp');
+    if (ovTemp) ovTemp.textContent = c.temp + '°';
+    const ovDesc = document.getElementById('ov-weather-desc');
+    if (ovDesc) ovDesc.textContent = data.city + ', ' + c.description;
+    const ovIcon = document.getElementById('ov-weather-icon');
+    if (ovIcon) ovIcon.textContent = OWM_ICONS[c.icon] || '⛅';
+    const ovHigh = document.getElementById('ov-weather-high');
+    if (ovHigh) ovHigh.textContent = c.temp_max + '° / ' + c.temp_min + '°';
+    const ovWind = document.getElementById('ov-weather-wind');
+    if (ovWind) ovWind.textContent = c.wind_speed + ' m/s';
+    // Forecast (Today page + Overview mini)
+    if (data.forecast && data.forecast.length) {
+      const dayNames = ['일','월','화','수','목','금','토'];
+      const forecastRows = document.querySelectorAll('.forecast-row');
+      data.forecast.forEach((f, i) => {
+        if (!forecastRows[i]) return;
+        const dt = new Date(f.date + 'T12:00:00');
+        const cells = forecastRows[i].children;
+        if (cells[0]) cells[0].textContent = dayNames[dt.getDay()] + ' ' + pad(dt.getDate());
+        if (cells[1]) cells[1].textContent = OWM_ICONS[f.icon] || '☁️';
+        if (cells[2]) cells[2].textContent = f.description;
+        if (cells[3]) cells[3].textContent = f.temp_max + ' / ' + f.temp_min + '°';
+      });
+      // Overview mini forecast
+      const miniFc = document.getElementById('ov-mini-forecast');
+      if (miniFc) {
+        miniFc.innerHTML = data.forecast.slice(0, 5).map(f => {
+          const dt = new Date(f.date + 'T12:00:00');
+          return `<div style="text-align:center;font-size:12px">
+            <div style="font-family:var(--font-mono);color:var(--text2)">${dayNames[dt.getDay()]}</div>
+            <div style="font-size:18px;margin:3px 0">${OWM_ICONS[f.icon] || '☁️'}</div>
+            <div style="font-weight:700;font-size:13px">${Math.round(f.temp_max)}°</div>
+          </div>`;
+        }).join('');
+      }
+    }
+    // AI Summary
+    loadAiSummary(data);
+  }
+
+  async function loadAiSummary(weatherData) {
+    if (!weatherData || !weatherData.current) return;
+    const c = weatherData.current;
+    try {
+      const resp = await fetch(API_BASE + '/ai/weather-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city: weatherData.city,
+          temp: c.temp, feels_like: c.feels_like,
+          temp_max: c.temp_max, temp_min: c.temp_min,
+          humidity: c.humidity, wind_speed: c.wind_speed,
+          description: c.description,
+        }),
+      });
+      if (resp.ok) {
+        const result = await resp.json();
+        const el = document.getElementById('weather-summary-text');
+        if (el && result.summary) el.textContent = result.summary;
+      }
+    } catch {}
+  }
+
+  // ── SYSTEM ─────────────────────────────────────────
+  function progressColor(pct) {
+    if (pct >= 80) return 'red';
+    if (pct >= 60) return 'yellow';
+    return 'green';
+  }
+
+  async function loadSystem() {
+    const d = await apiFetch('/system/host');
+    if (!d) return;
+    // System page
+    const el = (id) => document.getElementById(id);
+    el('sys-host-name').textContent = d.hostname;
+    el('sys-host-meta').textContent = `${d.os} · ${d.cpu_cores} cores`;
+    el('sys-host-cpu').textContent = d.cpu_percent + '%';
+    el('sys-host-cpu-bar').style.width = d.cpu_percent + '%';
+    el('sys-host-cpu-bar').className = 'progress-fill ' + progressColor(d.cpu_percent);
+    el('sys-host-mem').textContent = d.mem_used_gb + ' / ' + d.mem_total_gb + ' GB';
+    el('sys-host-mem-bar').style.width = d.mem_percent + '%';
+    el('sys-host-mem-bar').className = 'progress-fill ' + progressColor(d.mem_percent);
+    el('sys-host-disk').textContent = d.disk_used_gb + ' / ' + d.disk_total_gb + ' GB';
+    el('sys-host-disk-bar').style.width = d.disk_percent + '%';
+    el('sys-host-disk-bar').className = 'progress-fill ' + progressColor(d.disk_percent);
+    el('sys-host-cores').textContent = d.cpu_cores + ' cores';
+    el('sys-device-count').textContent = '1대 온라인';
+    // Overview card
+    el('ov-sys-hostname').textContent = d.hostname.split('.')[0];
+    el('ov-sys-cpu').textContent = d.cpu_percent + '%';
+    el('ov-sys-mem').textContent = d.mem_percent + '%';
+    el('ov-sys-disk').textContent = d.disk_percent + '%';
+    const diskEl = el('ov-sys-disk');
+    if (d.disk_percent >= 80) diskEl.style.color = 'var(--red)';
+    else if (d.disk_percent >= 60) diskEl.style.color = 'var(--yellow)';
+  }
+
+  // ── NAS ────────────────────────────────────────────
+  async function loadNas() {
+    const d = await apiFetch('/nas/info');
+    const el = (id) => document.getElementById(id);
+    if (!d || !d.online) {
+      el('nas-dot').style.background = 'var(--text2)';
+      el('nas-meta').textContent = 'Offline';
+      el('nas-card').style.opacity = '0.5';
+      return;
+    }
+    el('nas-card').style.opacity = '1';
+    el('nas-dot').className = 'container-dot up';
+    el('nas-dot').style.background = '';
+    el('nas-meta').textContent = 'DSM 7.2 · ' + d.containers.filter(c => c.running).length + '개 컨테이너 실행중';
+    el('nas-cpu').textContent = d.cpu_percent + '%';
+    el('nas-cpu-bar').style.width = d.cpu_percent + '%';
+    el('nas-cpu-bar').className = 'progress-fill ' + progressColor(d.cpu_percent);
+    const memGB = d.mem_total_mb >= 1024 ? (d.mem_total_mb / 1024).toFixed(1) + ' GB' : d.mem_total_mb + ' MB';
+    el('nas-mem').textContent = d.mem_percent + '% of ' + memGB;
+    el('nas-mem-bar').style.width = d.mem_percent + '%';
+    el('nas-mem-bar').className = 'progress-fill ' + progressColor(d.mem_percent);
+    // Volumes
+    el('nas-volumes').innerHTML = d.volumes.filter(v => v.used_gb > 0).map(v => `
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 0;font-family:var(--font-mono);font-size:13px">
+        <span style="width:80px;color:var(--text2)">${v.name}</span>
+        <div class="progress-bar" style="flex:1"><div class="progress-fill ${progressColor(v.percent)}" style="width:${v.percent}%"></div></div>
+        <span style="width:140px;text-align:right">${v.used_gb} / ${v.total_gb} GB</span>
+      </div>`).join('');
+    // Containers
+    el('nas-containers').innerHTML = d.containers.map(c => {
+      const dot = c.running ? 'up' : '';
+      const since = c.started_at ? timeSince(c.started_at) : '';
+      return `<div class="container-row">
+        <div class="container-dot ${dot}"></div>
+        <div class="container-name">${c.name}</div>
+        <div class="container-meta">${c.running ? 'Up ' + since : '중지됨'} · ${c.image}</div>
+      </div>`;
+    }).join('');
+    // Overview update
+    const ovSysLabel = el('ov-sys-label');
+    if (ovSysLabel) ovSysLabel.textContent = '시스템';
+  }
+
+  function timeSince(isoStr) {
+    const ms = Date.now() - new Date(isoStr).getTime();
+    const h = Math.floor(ms / 3600000);
+    if (h < 24) return h + 'h';
+    return Math.floor(h / 24) + 'd';
+  }
+
+  // ── CALENDAR ────────────────────────────────────────
+  let calendarEvents = {}; // API에서 가져온 이벤트 캐시
+  let calendarList = [];   // 연결된 캘린더 목록
+  const CAL_COLORS_DEFAULT = ['#5b6af0','#34d399','#fbbf24','#f87171','#8b5cf6','#ec4899','#06b6d4','#f97316'];
+  let calColorMap = JSON.parse(localStorage.getItem('calColorMap') || '{}');
+
+  function getCalColor(sourceIdx) {
+    if (calColorMap[sourceIdx]) return calColorMap[sourceIdx];
+    return CAL_COLORS_DEFAULT[sourceIdx % CAL_COLORS_DEFAULT.length];
+  }
+  function setCalColor(sourceIdx, color) {
+    calColorMap[sourceIdx] = color;
+    localStorage.setItem('calColorMap', JSON.stringify(calColorMap));
+  }
+
+  const now = new Date();
+  let calYear = now.getFullYear(), calMonth = now.getMonth();
+  let selectedDate = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = now;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function dateKey(y, m, d) { return `${y}-${pad(m+1)}-${pad(d)}`; }
+
+  function parseCalendarEvents(events) {
+    return events.map(e => {
+      const start = new Date(e.start);
+      const end = new Date(e.end);
+      const dur = Math.round((end - start) / 60000);
+      const durStr = dur >= 60 ? Math.floor(dur/60) + 'h' : dur + 'm';
+      return {
+        dateKey: e.start.substring(0, 10),
+        time: pad(start.getHours()) + ':' + pad(start.getMinutes()),
+        title: e.title,
+        loc: [e.location, durStr].filter(Boolean).join(' · '),
+        source: e.source ?? 0,
+        calColor: getCalColor(e.source ?? 0),
+      };
+    });
+  }
+
+  async function fetchCalendarEvents(dateStr) {
+    const data = await apiFetch('/calendar/events?date=' + dateStr);
+    if (!data || !data.events) return null;
+    return parseCalendarEvents(data.events);
+  }
+
+  async function syncCalendar() {
+    const btn = document.getElementById('cal-sync-btn');
+    if (btn) { btn.textContent = '⟳'; btn.style.opacity = '0.5'; }
+    try {
+      await fetch(API_BASE + '/calendar/sync', { method: 'POST' });
+      calendarEvents = {};
+      await fetchMonthEvents(calYear, calMonth);
+      renderCalendar();
+    } catch {}
+    if (btn) { btn.textContent = '↻'; btn.style.opacity = '1'; }
+  }
+
+  async function fetchMonthEvents(year, month) {
+    const m = pad(month + 1);
+    const data = await apiFetch('/calendar/events?month=' + year + '-' + m);
+    if (!data || !data.events) return;
+    if (data.calendars) {
+      calendarList = data.calendars;
+      renderCalSettings();
+    }
+    const parsed = parseCalendarEvents(data.events);
+    parsed.forEach(e => {
+      if (!calendarEvents[e.dateKey]) calendarEvents[e.dateKey] = [];
+      const exists = calendarEvents[e.dateKey].some(x => x.title === e.title && x.time === e.time);
+      if (!exists) calendarEvents[e.dateKey].push(e);
+    });
+  }
+
+  function getEventsForDate(key) {
+    return calendarEvents[key] || [];
+  }
+
+  function renderCalendar() {
+    const months = ['1월','2월','3월','4월','5월','6월',
+                    '7월','8월','9월','10월','11월','12월'];
+    document.getElementById('cal-month-label').textContent = `${calYear}년 ${months[calMonth]}`;
+
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const daysInPrev  = new Date(calYear, calMonth, 0).getDate();
+
+    const grid = document.getElementById('cal-days');
+    grid.innerHTML = '';
+
+    let colIdx = 0;
+    for (let i = firstDay - 1; i >= 0; i--) {
+      const d = daysInPrev - i;
+      const el = document.createElement('div');
+      let cls = 'cal-day other-month';
+      if (colIdx % 7 === 0) cls += ' sun';
+      if (colIdx % 7 === 6) cls += ' sat';
+      el.className = cls;
+      el.innerHTML = `${d}<div class="cal-dot"></div>`;
+      grid.appendChild(el);
+      colIdx++;
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = dateKey(calYear, calMonth, d);
+      const el = document.createElement('div');
+      let cls = 'cal-day';
+      if (colIdx % 7 === 0) cls += ' sun';
+      if (colIdx % 7 === 6) cls += ' sat';
+      if (calYear === today.getFullYear() && calMonth === today.getMonth() && d === today.getDate()) cls += ' today';
+      if (key === selectedDate) cls += ' selected';
+      const dayEvents = getEventsForDate(key);
+      if (dayEvents.length) cls += ' has-event';
+      el.className = cls;
+      const dots = dayEvents.slice(0, 4).map(e =>
+        `<div class="cal-dot" style="background:${e.calColor || 'var(--green)'}"></div>`
+      ).join('');
+      el.innerHTML = `${d}<div class="cal-dots">${dots}</div>`;
+      el.onclick = () => selectDate(key);
+      grid.appendChild(el);
+      colIdx++;
+    }
+
+    const total = firstDay + daysInMonth;
+    const remaining = total % 7 === 0 ? 0 : 7 - (total % 7);
+    for (let d = 1; d <= remaining; d++) {
+      const el = document.createElement('div');
+      let cls = 'cal-day other-month';
+      if (colIdx % 7 === 0) cls += ' sun';
+      if (colIdx % 7 === 6) cls += ' sat';
+      el.className = cls;
+      el.innerHTML = `${d}<div class="cal-dot"></div>`;
+      grid.appendChild(el);
+      colIdx++;
+    }
+
+    renderSchedule();
+  }
+
+  async function selectDate(key) {
+    selectedDate = key;
+    if (!calendarEvents[key]) {
+      const events = await fetchCalendarEvents(key);
+      if (events) calendarEvents[key] = events;
+    }
+    renderCalendar();
+  }
+
+  function renderSchedule() {
+    const events = getEventsForDate(selectedDate);
+    const d = new Date(selectedDate + 'T00:00:00');
+    const dayNames = ['일','월','화','수','목','금','토'];
+    const monthNames = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+    document.getElementById('schedule-title').textContent =
+      `${monthNames[d.getMonth()]} ${d.getDate()}일 (${dayNames[d.getDay()]})`;
+    document.getElementById('schedule-count').textContent =
+      events.length ? `${events.length}개 일정` : '일정 없음';
+    document.getElementById('schedule-count').className =
+      'pill ' + (events.length ? 'pill-blue' : 'pill-yellow');
+
+    const list = document.getElementById('schedule-list');
+    if (!events.length) {
+      list.innerHTML = '<div style="padding:16px 0; text-align:center; color:var(--text2); font-size:13px; font-family:var(--font-mono)">일정 없음</div>';
+      return;
+    }
+    list.innerHTML = events.map(e => `
+      <div class="event-row">
+        <div class="event-time">${e.time}</div>
+        <div class="event-bar" style="background:${e.calColor || 'var(--accent)'}"></div>
+        <div>
+          <div class="event-title">${e.title}</div>
+          ${e.loc ? `<div class="event-loc">${e.loc}</div>` : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  async function calPrev() {
+    calMonth--;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    await fetchMonthEvents(calYear, calMonth);
+    renderCalendar();
+  }
+  async function calNext() {
+    calMonth++;
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    await fetchMonthEvents(calYear, calMonth);
+    renderCalendar();
+  }
+
+  // ── CALENDAR SETTINGS ──────────────────────────────
+  function renderCalSettings() {
+    const container = document.getElementById('cal-settings-list');
+    if (!container || !calendarList.length) return;
+    container.innerHTML = calendarList.map(c => {
+      const color = getCalColor(c.id);
+      const status = c.ok ? '연결됨' : '오류';
+      const statusCls = c.ok ? 'text-green' : 'text-red';
+      return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+        <input type="color" value="${color}" style="width:28px;height:28px;border:none;background:none;cursor:pointer;padding:0"
+          onchange="setCalColor(${c.id},this.value);calendarEvents={};fetchMonthEvents(calYear,calMonth).then(()=>renderCalendar())">
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${c.name}</div>
+          <div style="font-size:11px;font-family:var(--font-mono)" class="${statusCls}">${status}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── NAV ─────────────────────────────────────────────
+  function goto(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.bnav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    const navItems = document.querySelectorAll('.nav-item');
+    const pages = ['overview','coinet','docker','home','today'];
+    navItems[pages.indexOf(page)]?.classList.add('active');
+    document.getElementById('bnav-' + page)?.classList.add('active');
+    document.querySelector('.main').scrollTo(0, 0);
+  }
+
+  // ── MODAL ───────────────────────────────────────────
+  function confirmClose(symbol) {
+    const label = symbol || 'All Positions';
+    document.getElementById('modal-label').textContent = label;
+    document.getElementById('modal').style.display = 'flex';
+  }
+  function confirmCloseAll() {
+    confirmClose('All Positions (4)');
+  }
+  function closeModal() {
+    document.getElementById('modal').style.display = 'none';
+  }
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // ── COINET ──────────────────────────────────────────
+  function fmtSeconds(sec) {
+    if (!sec && sec !== 0) return '—';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    if (h > 0) return h + 'h ' + m + 'm';
+    return m + 'm';
+  }
+
+  function fmtKrw(amount) {
+    if (amount == null) return '—';
+    const abs = Math.abs(amount);
+    const sign = amount >= 0 ? '+' : '-';
+    return sign + '₩' + Math.round(abs).toLocaleString('ko-KR');
+  }
+
+  function pnlClass(val) {
+    if (val > 0) return 'text-green';
+    if (val < 0) return 'text-red';
+    return '';
+  }
+
+  async function loadCoinet() {
+    const el = (id) => document.getElementById(id);
+    const data = await apiFetch('/coinet/status');
+
+    if (!data) {
+      // 연결 실패
+      const pill = el('coin-live-pill');
+      if (pill) { pill.className = 'pill pill-red'; pill.textContent = '연결 실패'; }
+      if (el('coin-status')) { el('coin-status').textContent = '연결 실패'; el('coin-status').className = 'card-value text-red'; }
+      const ovStatus = el('ov-coin-status');
+      if (ovStatus) { ovStatus.textContent = '연결 실패'; ovStatus.className = 'card-value text-red'; }
+      return;
+    }
+
+    const { bot, positions, summary } = data;
+    // uptime > 0이면 봇 살아있는 것으로 판단 (status가 unknown일 수 있음)
+    const alive = bot.uptime_seconds > 0;
+
+    // LIVE pill
+    const pill = el('coin-live-pill');
+    if (pill) {
+      if (alive) { pill.className = 'pill pill-green'; pill.textContent = 'LIVE'; }
+      else { pill.className = 'pill pill-red'; pill.textContent = 'STOPPED'; }
+    }
+
+    // 요약 카드 - 봇 상태
+    if (el('coin-status')) {
+      el('coin-status').textContent = alive ? 'RUNNING' : 'STOPPED';
+      el('coin-status').className = 'card-value ' + (alive ? 'text-green' : 'text-red');
+    }
+    if (el('coin-uptime')) el('coin-uptime').textContent = 'uptime ' + fmtSeconds(bot.uptime_seconds);
+
+    // 요약 카드 - 포지션
+    if (el('coin-positions')) el('coin-positions').textContent = summary.open_positions;
+    if (el('coin-position-detail')) el('coin-position-detail').textContent = 'LONG ' + summary.long_count + ' · SHORT ' + summary.short_count;
+
+    // 요약 카드 - 미실현 손익 (포지션 PnL 합계)
+    const unrealizedTotal = positions.reduce((s, p) => s + (p.pnl_krw || 0), 0);
+    if (el('coin-unrealized')) {
+      el('coin-unrealized').textContent = fmtKrw(unrealizedTotal);
+      el('coin-unrealized').className = 'card-value mono ' + pnlClass(unrealizedTotal);
+    }
+
+    // 요약 카드 - 오늘 손익
+    if (el('coin-today-pnl')) {
+      el('coin-today-pnl').textContent = fmtKrw(summary.today_pnl_krw);
+      el('coin-today-pnl').className = 'card-value mono ' + pnlClass(summary.today_pnl_krw);
+    }
+    if (el('coin-today-winrate')) el('coin-today-winrate').textContent = '승률 ' + (summary.win_rate_pct ?? 0) + '%';
+
+    // 봇 상태 카드
+    if (el('coin-bot-status-pill')) {
+      el('coin-bot-status-pill').className = 'pill ' + (alive ? 'pill-green' : 'pill-red');
+      el('coin-bot-status-pill').textContent = alive ? 'RUNNING' : 'STOPPED';
+    }
+    if (el('coin-bot-uptime')) el('coin-bot-uptime').textContent = fmtSeconds(bot.uptime_seconds);
+    if (el('coin-bot-mode')) el('coin-bot-mode').textContent = bot.dry_run ? 'DRY RUN' : 'LIVE';
+    if (el('coin-bot-last-signal')) {
+      const s = bot.last_signal_seconds_ago;
+      el('coin-bot-last-signal').textContent = s != null ? fmtSeconds(s) + ' ago' : '—';
+    }
+    if (el('coin-bot-total-trades')) el('coin-bot-total-trades').textContent = (summary.total_closed_trades ?? 0) + '회';
+    if (el('coin-bot-balance')) {
+      const bal = summary.balance;
+      el('coin-bot-balance').textContent = bal != null ? '₩' + Math.round(bal).toLocaleString('ko-KR') : '—';
+    }
+
+    // 포지션 테이블 동적 생성
+    const tbody = el('coin-pos-table');
+    if (tbody) {
+      if (!positions || positions.length === 0) {
+        tbody.innerHTML = '<div class="pos-empty">포지션 없음</div>';
+      } else {
+        tbody.innerHTML = positions.map(p => {
+          const sidePill = p.side === 'SHORT' ? 'pill-red' : 'pill-green';
+          const pnlCls = pnlClass(p.pnl_krw);
+          const dur = fmtSeconds(p.duration_seconds);
+          const entryVal = p.entry_value != null ? '₩' + Math.round(p.entry_value).toLocaleString('ko-KR') : '—';
+          const currVal = p.current_value != null ? '₩' + Math.round(p.current_value).toLocaleString('ko-KR') : '—';
+          const entryPrice = p.entry_price != null ? '₩' + Math.round(p.entry_price).toLocaleString('ko-KR') : '—';
+          const currPrice = p.current_price != null ? '₩' + Math.round(p.current_price).toLocaleString('ko-KR') : '—';
+          const slPrice = p.stop_loss_price != null ? '₩' + Math.round(p.stop_loss_price).toLocaleString('ko-KR') : '—';
+          const pnlStr = fmtKrw(p.pnl_krw);
+          const pnlPct = p.pnl_pct != null ? (p.pnl_pct >= 0 ? '+' : '') + p.pnl_pct.toFixed(2) + '%' : '';
+          const symbolSide = p.symbol + ' ' + p.side;
+          return `<div class="pos-row">
+            <div class="pos-td pos-symbol">${p.symbol}</div>
+            <div class="pos-td"><span class="pill ${sidePill}">${p.side}</span></div>
+            <div class="pos-td pos-mono">${p.size ?? '—'}</div>
+            <div class="pos-td pos-mono pos-dim">${entryVal}</div>
+            <div class="pos-td pos-mono">${currVal}</div>
+            <div class="pos-td pos-mono">${entryPrice}</div>
+            <div class="pos-td pos-mono">${currPrice}</div>
+            <div class="pos-td pos-mono text-red">${slPrice}</div>
+            <div class="pos-td pos-mono ${pnlCls}">${pnlStr}<div class="pos-pnl-pct">${pnlPct}</div></div>
+            <div class="pos-td pos-mono pos-dim">${dur}</div>
+            <div class="pos-td"><button class="btn btn-danger" style="font-size:11px;padding:5px 12px" onclick="confirmClose('${symbolSide}')">Close</button></div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    // Overview Coinet 카드 업데이트
+    if (el('ov-coin-status')) {
+      el('ov-coin-status').textContent = alive ? 'RUNNING' : 'STOPPED';
+      el('ov-coin-status').className = 'card-value ' + (alive ? 'text-green' : 'text-red');
+    }
+    if (el('ov-coin-positions')) {
+      el('ov-coin-positions').textContent = summary.open_positions + ' positions';
+      el('ov-coin-positions').className = 'pill ' + (summary.open_positions > 0 ? 'pill-green' : 'pill-blue');
+    }
+    if (el('ov-coin-unrealized')) {
+      el('ov-coin-unrealized').textContent = fmtKrw(unrealizedTotal);
+      el('ov-coin-unrealized').className = pnlClass(unrealizedTotal);
+      el('ov-coin-unrealized').style.fontWeight = '700';
+      el('ov-coin-unrealized').style.fontFamily = 'var(--font-mono)';
+    }
+    if (el('ov-coin-today-pnl')) {
+      el('ov-coin-today-pnl').textContent = fmtKrw(summary.today_pnl_krw);
+      el('ov-coin-today-pnl').className = pnlClass(summary.today_pnl_krw);
+      el('ov-coin-today-pnl').style.fontWeight = '700';
+      el('ov-coin-today-pnl').style.fontFamily = 'var(--font-mono)';
+    }
+    if (el('ov-coin-side-detail')) el('ov-coin-side-detail').textContent = 'SHORT ' + summary.short_count + ' · LONG ' + summary.long_count;
+    if (el('ov-coin-uptime')) el('ov-coin-uptime').textContent = 'uptime ' + fmtSeconds(bot.uptime_seconds);
+
+    // Overview 포지션 목록 업데이트
+    const ovPosList = el('ov-coin-pos-list');
+    const ovPosCount = el('ov-coin-pos-count');
+    if (ovPosCount) ovPosCount.textContent = summary.open_positions;
+    if (ovPosList) {
+      if (!positions || positions.length === 0) {
+        ovPosList.innerHTML = '<div class="data-row" style="justify-content:center"><span style="color:var(--text2);font-family:var(--font-mono);font-size:13px">포지션 없음</span></div>';
+      } else {
+        ovPosList.innerHTML = positions.map(p => {
+          const sidePill = p.side === 'SHORT' ? 'pill-red' : 'pill-green';
+          const pnlCls = pnlClass(p.pnl_krw);
+          return `<div class="data-row">
+            <span class="data-row-label">${p.symbol}</span>
+            <span class="pill ${sidePill}" style="font-size:10px;padding:2px 7px">${p.side}</span>
+            <span class="data-row-value ${pnlCls}">${fmtKrw(p.pnl_krw)}</span>
+          </div>`;
+        }).join('');
+      }
+    }
+  }
+
+  async function loadCoinetHistory() {
+    const el = (id) => document.getElementById(id);
+    const data = await apiFetch('/coinet/history?days=7');
+    if (!data || !data.history || !data.history.length) return;
+
+    const history = data.history;
+
+    // sparkline 바 동적 생성
+    const sparkline = el('coin-sparkline');
+    if (sparkline) {
+      const maxAbs = Math.max(...history.map(h => Math.abs(h.total_pnl || 0)), 1);
+      sparkline.innerHTML = history.map((h, i) => {
+        const pnl = h.total_pnl || 0;
+        const heightPct = Math.max(Math.round((Math.abs(pnl) / maxAbs) * 90), 8);
+        const colorCls = pnl >= 0 ? 'green' : 'red';
+        const lastCls = i === history.length - 1 ? ' last' : '';
+        return `<div class="spark-bar ${colorCls}${lastCls}" style="height:${heightPct}%"></div>`;
+      }).join('');
+    }
+
+    // 오늘(마지막 항목) 실현 손익
+    const todayEntry = history[history.length - 1];
+    if (el('coin-hist-today') && todayEntry) {
+      const todayPnl = todayEntry.total_pnl || 0;
+      el('coin-hist-today').textContent = fmtKrw(todayPnl);
+      el('coin-hist-today').className = 'data-row-value ' + pnlClass(todayPnl);
+    }
+
+    // 7일 합계
+    const totalPnl = history.reduce((s, h) => s + (h.total_pnl || 0), 0);
+    if (el('coin-hist-total')) {
+      el('coin-hist-total').textContent = fmtKrw(totalPnl);
+      el('coin-hist-total').className = 'data-row-value ' + pnlClass(totalPnl);
+    }
+
+    // 승률 (7일 전체 합산)
+    const totalWins = history.reduce((s, h) => s + (h.wins || 0), 0);
+    const totalTrades = history.reduce((s, h) => s + (h.trade_count || 0), 0);
+    if (el('coin-hist-winrate')) {
+      const wr = totalTrades > 0 ? Math.round((totalWins / totalTrades) * 100) : 0;
+      el('coin-hist-winrate').textContent = wr + '%';
+    }
+  }
+
+  // ── AUTO REFRESH ────────────────────────────────────
+  const REFRESH_WEATHER  = 10 * 60 * 1000;     // 10min
+  const REFRESH_SYSTEM   = 30 * 1000;          // 30s
+  const REFRESH_CALENDAR = 4 * 60 * 60 * 1000; // 4h
+  const REFRESH_COINET   = 30 * 1000;          // 30s
+
+  function updateDateTime() {
+    const n = new Date();
+    const days = ['일','월','화','수','목','금','토'];
+    const months = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+    const el = document.getElementById('ov-datetime');
+    if (el) el.textContent = `${months[n.getMonth()]} ${pad(n.getDate())}일 (${days[n.getDay()]}) · ${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  }
+
+  async function init() {
+    updateDateTime();
+    setInterval(updateDateTime, 60000);
+    renderCalendar();
+    loadWeather();
+    loadSystem();
+    loadNas();
+    loadCoinet();
+    loadCoinetHistory();
+    setInterval(loadSystem, REFRESH_SYSTEM);
+    setInterval(loadNas, REFRESH_SYSTEM);
+    setInterval(loadCoinet, REFRESH_COINET);
+    setInterval(loadCoinetHistory, REFRESH_COINET);
+    // 이번 달 캘린더 이벤트 로드
+    await fetchMonthEvents(calYear, calMonth);
+    renderCalendar();
+    // 캘린더 4시간마다 자동 싱크
+    setInterval(syncCalendar, REFRESH_CALENDAR);
+    // 자동 갱신
+    setInterval(loadWeather, REFRESH_WEATHER);
+  }
+
+  init();
+</script>
+</body>
+</html>

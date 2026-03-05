@@ -1,0 +1,10 @@
+# Tag: config
+# Path: /Users/hodduk/Documents/git/CTRL/backend/requirements.txt
+
+fastapi==0.115.*
+uvicorn[standard]==0.34.*
+httpx==0.28.*
+python-dotenv==1.1.*
+pydantic-settings==2.7.*
+icalendar==6.1.*
+psutil==7.0.*
